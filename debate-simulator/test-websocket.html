@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket Test</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1a1a2e; color: #eee; }
+        #log { background: #16213e; padding: 15px; border-radius: 8px; margin-top: 20px; min-height: 200px; }
+        .success { color: #4ade80; }
+        .error { color: #f87171; }
+        .info { color: #60a5fa; }
+    </style>
+</head>
+<body>
+    <h1>🔌 WebSocket Connection Test</h1>
+    <div id="status">Testing connection...</div>
+    <div id="log"></div>
+
+    <script>
+        const log = document.getElementById('log');
+        const status = document.getElementById('status');
+
+        function addLog(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = type;
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            log.appendChild(div);
+        }
+
+        const ws = new WebSocket('ws://127.0.0.1:8000/api/debate/ws');
+
+        ws.onopen = () => {
+            status.innerHTML = '✅ <strong>Connected!</strong> WebSocket is working.';
+            status.className = 'success';
+            addLog('WebSocket connection opened', 'success');
+        };
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            addLog(`Received: ${JSON.stringify(data, null, 2)}`, 'success');
+        };
+
+        ws.onerror = (error) => {
+            status.innerHTML = '❌ <strong>Connection Failed!</strong> Check console for details.';
+            status.className = 'error';
+            addLog(`WebSocket error: ${error}`, 'error');
+            console.error('WebSocket error:', error);
+        };
+
+        ws.onclose = () => {
+            addLog('WebSocket connection closed', 'info');
+        };
+    </script>
+</body>
+</html>

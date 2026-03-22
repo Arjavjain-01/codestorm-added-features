@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socratic Debate Simulator - Demo</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #475569;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark), #1e1b4b);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+        
+        .setup-card, .debate-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            border: 2px solid var(--border);
+        }
+        
+        .subject-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin: 20px 0;
+        }
+        
+        .subject-btn {
+            background: var(--bg-input);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        
+        .subject-btn:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+        }
+        
+        .subject-btn.selected {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+        
+        .subject-icon { font-size: 2.5rem; display: block; margin-bottom: 8px; }
+        .subject-name { font-weight: 600; }
+        .subject-persona { color: var(--text-secondary); font-size: 0.9rem; }
+        
+        .form-group { margin: 20px 0; }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 14px;
+            background: var(--bg-input);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+        
+        .messages-container {
+            max-height: 400px;
+            overflow-y: auto;
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 12px;
+        }
+        
+        .message {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .avatar {
+            font-size: 2rem;
+            min-width: 40px;
+        }
+        
+        .message-content {
+            flex: 1;
+            background: var(--bg-input);
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .message.student .message-content {
+            border-left-color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+        }
+        
+        .message-text { line-height: 1.6; margin-bottom: 8px; }
+        .message-meta { color: var(--text-secondary); font-size: 0.85rem; }
+        
+        .analysis-box {
+            margin-top: 12px;
+            padding: 12px;
+            background: var(--bg-card);
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .quality-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: white;
+            margin-bottom: 8px;
+        }
+        
+        .quality-excellent { background: #10b981; }
+        .quality-good { background: #3b82f6; }
+        .quality-fair { background: #f59e0b; }
+        .quality-weak { background: #ef4444; }
+        
+        .input-area {
+            margin-top: 20px;
+        }
+        
+        textarea {
+            resize: none;
+            min-height: 100px;
+            font-family: inherit;
+        }
+        
+        .btn-submit {
+            margin-top: 10px;
+            padding: 12px 24px;
+            background: var(--primary);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .btn-submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .thinking {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+        }
+        
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite;
+        }
+        
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        
+        .hidden { display: none; }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            background: var(--bg-input);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 2px solid #ef4444;
+            color: #ef4444;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Socratic Debate Simulator</h1>
+            <p class="subtitle">Engage in intellectual sparring with AI experts</p>
+        </header>
+        
+        <!-- Setup Screen -->
+        <div id="setupScreen" class="setup-card">
+            <h2>Choose Your Subject</h2>
+            <div class="subject-grid">
+                <div class="subject-btn selected" data-subject="physics">
+                    <span class="subject-icon">⚛️</span>
+                    <span class="subject-name">Physics</span>
+                    <span class="subject-persona">Newton</span>
+                </div>
+                <div class="subject-btn" data-subject="mathematics">
+                    <span class="subject-icon">∑</span>
+                    <span class="subject-name">Mathematics</span>
+                    <span class="subject-persona">Euclid</span>
+                </div>
+                <div class="subject-btn" data-subject="biology">
+                    <span class="subject-icon">🧬</span>
+                    <span class="subject-name">Biology</span>
+                    <span class="subject-persona">Darwin</span>
+                </div>
+                <div class="subject-btn" data-subject="chemistry">
+                    <span class="subject-icon">🧪</span>
+                    <span class="subject-name">Chemistry</span>
+                    <span class="subject-persona">Curie</span>
+                </div>
+                <div class="subject-btn" data-subject="computer_science">
+                    <span class="subject-icon">💻</span>
+                    <span class="subject-name">CS</span>
+                    <span class="subject-persona">Turing</span>
+                </div>
+                <div class="subject-btn" data-subject="philosophy">
+                    <span class="subject-icon">🏛️</span>
+                    <span class="subject-name">Philosophy</span>
+                    <span class="subject-persona">Socrates</span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Debate Topic</label>
+                <input type="text" id="topicInput" placeholder="e.g., Newton's Laws, Pythagorean Theorem, Evolution...">
+            </div>
+            
+            <div class="form-group">
+                <label>Difficulty Level</label>
+                <select id="difficultySelect">
+                    <option value="easy">Beginner - Start with basics</option>
+                    <option value="medium" selected>Intermediate - Moderate complexity</option>
+                    <option value="hard">Advanced - Deep dive</option>
+                    <option value="expert">Expert - Cutting-edge</option>
+                </select>
+            </div>
+            
+            <button class="btn-primary" onclick="startDebate()">🚀 Start Debate</button>
+            <div id="setupError"></div>
+        </div>
+        
+        <!-- Debate Screen -->
+        <div id="debateScreen" class="debate-card hidden">
+            <div class="status-bar">
+                <span id="statusSubject">⚛️ Physics</span>
+                <span id="statusTopic">Topic</span>
+                <span id="statusTurn">Your Turn</span>
+            </div>
+            
+            <div id="messagesContainer" class="messages-container"></div>
+            
+            <div class="input-area">
+                <label>Your Argument</label>
+                <textarea id="argumentInput" placeholder="Type your argument here. Be clear, logical, and support your claims with evidence!"></textarea>
+                <button class="btn-submit" id="submitBtn" onclick="submitArgument()">Submit Argument ➤</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // State
+        let selectedSubject = 'physics';
+        let sessionId = null;
+        let ws = null;
+        let isThinking = false;
+        
+        // Subject selection
+        document.querySelectorAll('.subject-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.subject-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedSubject = btn.dataset.subject;
+            });
+        });
+        
+        // Connect WebSocket
+        function connectWebSocket() {
+            ws = new WebSocket('ws://127.0.0.1:8000/api/debate/ws');
+
+            ws.onopen = () => {
+                console.log('Connected to server');
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                console.log('Received:', data);
+                handleWebSocketMessage(data);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                showError('Connection lost - make sure backend server is running');
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket closed');
+                showError('Server disconnected');
+            };
+        }
+        
+        // Handle WebSocket messages
+        function handleWebSocketMessage(data) {
+            console.log('Received:', data);
+            
+            switch(data.type) {
+                case 'connected':
+                    console.log('Connected');
+                    break;
+                    
+                case 'debate_started':
+                    sessionId = data.session_id;
+                    document.getElementById('setupScreen').classList.add('hidden');
+                    document.getElementById('debateScreen').classList.remove('hidden');
+                    document.getElementById('statusSubject').textContent = getSubjectDisplay(selectedSubject);
+                    document.getElementById('statusTopic').textContent = document.getElementById('topicInput').value;
+                    addMessage('system', data.opening_message);
+                    break;
+                    
+                case 'ai_thinking':
+                    isThinking = true;
+                    updateSubmitButton();
+                    break;
+                    
+                case 'argument_processed':
+                    isThinking = false;
+                    addMessage('ai', data.ai_response, data.analysis);
+                    updateSubmitButton();
+                    
+                    if (data.debate_state === 'completed') {
+                        alert('Debate completed! Check your analytics.');
+                    }
+                    break;
+                    
+                case 'error':
+                    showError(data.message);
+                    isThinking = false;
+                    updateSubmitButton();
+                    break;
+            }
+        }
+        
+        // Start debate
+        function startDebate() {
+            const topic = document.getElementById('topicInput').value.trim();
+            const difficulty = document.getElementById('difficultySelect').value;
+            
+            if (!topic) {
+                showError('Please enter a topic');
+                return;
+            }
+            
+            connectWebSocket();
+            
+            setTimeout(() => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({
+                        type: 'start_debate',
+                        subject: selectedSubject,
+                        topic: topic,
+                        difficulty: difficulty
+                    }));
+                }
+            }, 500);
+        }
+        
+        // Submit argument
+        function submitArgument() {
+            const input = document.getElementById('argumentInput');
+            const argument = input.value.trim();
+            
+            if (!argument || !sessionId || isThinking) return;
+            
+            // Add user message
+            addMessage('student', argument);
+            input.value = '';
+            
+            // Send to server
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'submit_argument',
+                    argument: argument
+                }));
+            }
+        }
+        
+        // Add message to UI
+        function addMessage(role, text, analysis = null) {
+            const container = document.getElementById('messagesContainer');
+            const avatar = role === 'student' ? '👤' : role === 'system' ? '🎯' : getSubjectIcon(selectedSubject);
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role}`;
+            msgDiv.innerHTML = `
+                <div class="avatar">${avatar}</div>
+                <div class="message-content">
+                    <div class="message-text">${text}</div>
+                    ${analysis ? `
+                        <div class="analysis-box">
+                            <span class="quality-badge quality-${analysis.quality}">${analysis.quality.toUpperCase()}</span>
+                            <div class="message-meta">Score: ${analysis.score}/100</div>
+                            ${analysis.strengths?.length ? `<div style="margin-top:8px"><strong>✓</strong> ${analysis.strengths.join(', ')}</div>` : ''}
+                            ${analysis.weaknesses?.length ? `<div style="margin-top:8px"><strong>⚠</strong> ${analysis.weaknesses.join(', ')}</div>` : ''}
+                        </div>
+                    ` : ''}
+                    <div class="message-meta">${new Date().toLocaleTimeString()}</div>
+                </div>
+            `;
+            
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        // Show thinking indicator
+        function showThinking() {
+            const container = document.getElementById('messagesContainer');
+            const thinkingDiv = document.createElement('div');
+            thinkingDiv.id = 'thinkingIndicator';
+            thinkingDiv.className = 'message ai';
+            thinkingDiv.innerHTML = `
+                <div class="avatar">${getSubjectIcon(selectedSubject)}</div>
+                <div class="message-content">
+                    <div class="thinking">
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                        <span>Analyzing your argument...</span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(thinkingDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        // Update submit button
+        function updateSubmitButton() {
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = isThinking;
+            btn.textContent = isThinking ? 'Analyzing...' : 'Submit Argument ➤';
+        }
+        
+        // Show error
+        function showError(msg) {
+            const errorDiv = document.getElementById('setupError');
+            errorDiv.innerHTML = `<div class="error">${msg}</div>`;
+        }
+        
+        // Helpers
+        function getSubjectIcon(subject) {
+            const icons = {
+                physics: '⚛️',
+                mathematics: '∑',
+                biology: '🧬',
+                chemistry: '🧪',
+                computer_science: '💻',
+                philosophy: '🏛️'
+            };
+            return icons[subject] || '🤖';
+        }
+        
+        function getSubjectDisplay(subject) {
+            const names = {
+                physics: '⚛️ Physics',
+                mathematics: '∑ Mathematics',
+                biology: '🧬 Biology',
+                chemistry: '🧪 Chemistry',
+                computer_science: '💻 CS',
+                philosophy: '🏛️ Philosophy'
+            };
+            return names[subject] || subject;
+        }
+        
+        // Enter key to submit
+        document.getElementById('argumentInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitArgument();
+            }
+        });
+    </script>
+</body>
+</html>
